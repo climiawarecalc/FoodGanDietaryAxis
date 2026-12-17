@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The -gan Dietary Matrix | Ecological Food Classification</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Animated ambient nature gradient background */
+    @keyframes ambientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(125deg, #020617 0%, #052e16 25%, #083344 55%, #2e1065 85%, #020617 100%);
+      background-size: 300% 300%;
+      animation: ambientShift 22s ease infinite;
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+
+    /* Glassmorphism utility */
+    .glass {
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .glass-light {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    /* Smooth cell hover & selection glow */
+    .matrix-cell {
+      transition: transform 0.22s ease, box-shadow 0.25s ease, border-color 0.22s ease;
+    }
+    .matrix-cell:hover:not(.disabled-cell) {
+      transform: translateY(-3px) scale(1.015);
+    }
+    .cell-glow-land:hover {
+      box-shadow: 0 10px 28px -4px rgba(16, 185, 129, 0.45);
+      border-color: rgba(52, 211, 153, 0.75);
+    }
+    .cell-glow-sea:hover {
+      box-shadow: 0 10px 28px -4px rgba(6, 182, 212, 0.48);
+      border-color: rgba(34, 211, 238, 0.75);
+    }
+    .cell-glow-myco:hover {
+      box-shadow: 0 10px 28px -4px rgba(192, 132, 252, 0.45);
+      border-color: rgba(216, 180, 254, 0.75);
+    }
+    .cell-glow-all:hover {
+      box-shadow: 0 10px 30px -4px rgba(244, 114, 182, 0.45);
+      border-color: rgba(251, 191, 36, 0.75);
+    }
+
+    /* Panel reveal animation */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-reveal {
+      animation: fadeSlideUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Prism gradient text */
+    .text-prism {
+      background: linear-gradient(90deg, #34d399, #22d3ee, #c084fc, #fbbf24);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.55);
+    }
+
+    /* Print styling for Methodology Whitepaper PDF export */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #methodology-printable, #methodology-printable * {
+        visibility: visible;
+      }
+      #methodology-printable {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 24px !important;
+        box-shadow: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-400 selection:text-slate-950">
+
+  <!-- Toast Notification (replaces alert) -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 hidden glass px-5 py-3 rounded-2xl shadow-2xl border-emerald-400/50 flex items-center gap-3 text-sm font-medium text-emerald-200 animate-reveal">
+    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+    <span id="toast-message">Copied to clipboard!</span>
+  </div>
+
+  <!-- Top Navigation & Hero Section -->
+  <header class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-8 md:pt-14 md:pb-12">
+    <div class="glass rounded-3xl p-6 sm:p-10 md:p-12 shadow-2xl relative overflow-hidden">
+      <!-- Subtle decorative glow orbs -->
+      <div class="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-emerald-500/20 blur-3xl"></div>
+      <div class="pointer-events-none absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-cyan-500/20 blur-3xl"></div>
+      <div class="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full bg-purple-600/15 blur-3xl"></div>
+
+      <div class="relative z-10 text-center max-w-4xl mx-auto">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs sm:text-sm font-semibold tracking-wide text-emerald-200 mb-5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          Ecological Food-Systems Taxonomy • Official <span class="text-amber-300 font-bold">Harvigan</span> Edition
+        </div>
+
+        <h1 class="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight leading-tight mb-4">
+          The <span class="text-prism">-gan</span> Dietary Matrix
+        </h1>
+
+        <p class="text-base sm:text-lg md:text-xl text-slate-200/90 leading-relaxed max-w-3xl mx-auto mb-8">
+          A two-axis classification system separating <strong class="text-emerald-300">Habitat</strong>
+          (Terrestrial, Aquatic, Fungi/Microbial) from <strong class="text-cyan-300">Biological Source</strong>
+          (Plant-Only, Non-Lethal Harvest, Animal-Only, Whole-Tissue)—paired with modular
+          <strong class="text-purple-300">Add-On Modifiers</strong> like <span class="underline decoration-amber-400/70 underline-offset-4">Synthigan</span> and <span class="underline decoration-emerald-400/70 underline-offset-4">Flexigan</span>.
+        </p>
+
+        <!-- Quick Jump Navigation Pills -->
+        <nav aria-label="Primary section navigation" class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+          <a href="#matrix" class="px-4 py-2 rounded-full text-sm font-semibold bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-emerald-100 transition">
+            1. Interactive Matrix
+          </a>
+          <a href="#builder" class="px-4 py-2 rounded-full text-sm font-semibold bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/40 text-cyan-100 transition">
+            2. Diet Builder
+          </a>
+          <a href="#modifiers" class="px-4 py-2 rounded-full text-sm font-semibold bg-purple-500/20 hover:bg-purple-500/35 border border-purple-400/40 text-purple-100 transition">
+            3. Add-On Modifiers
+          </a>
+          <a href="#quiz" class="px-4 py-2 rounded-full text-sm font-semibold bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-100 transition">
+            4. Interactive Quiz
+          </a>
+          <button onclick="openMethodologyModal()" class="px-4 py-2 rounded-full text-sm font-semibold bg-white/10 hover:bg-white/20 border border-white/25 text-white transition">
+            5. Methodology
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16 pb-20">
+
+    <!-- SECTION 1: INTERACTIVE 3x4 + ALL COMBINED MATRIX -->
+    <section id="matrix" class="scroll-mt-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Habitat × Source Matrix</h2>
+          <p class="text-slate-300 text-sm sm:text-base mt-1">
+            Click any cell to inspect its ecological rationale, difficulty, and concrete food examples.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2 text-xs font-medium">
+          <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">Terrestrial</span>
+          <span class="px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-200 border border-cyan-400/30">Aquatic</span>
+          <span class="px-3 py-1 rounded-full bg-purple-500/20 text-purple-200 border border-purple-400/30">Fungi / Microbial</span>
+          <span class="px-3 py-1 rounded-full bg-gradient-to-r from-emerald-500/30 via-cyan-500/30 to-amber-500/30 text-white border border-white/25">All Combined</span>
+        </div>
+      </div>
+
+      <!-- Responsive Matrix Container -->
+      <div class="glass rounded-3xl p-4 sm:p-6 shadow-2xl overflow-x-auto">
+        <div class="min-w-[780px]">
+          <!-- Column Headers -->
+          <div class="grid grid-cols-5 gap-3 mb-3 text-center">
+            <div class="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Habitat ↓ / Source →</span>
+            </div>
+            <div class="p-3 rounded-2xl bg-emerald-950/50 border border-emerald-400/25">
+              <div class="text-sm font-bold text-emerald-300">Plant-Only</div>
+              <div class="text-[11px] text-emerald-200/80 uppercase tracking-wider">Vegan</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-amber-950/50 border border-amber-400/25">
+              <div class="text-sm font-bold text-amber-300">Non-Lethal Harvest</div>
+              <div class="text-[11px] text-amber-200/80 uppercase tracking-wider">Harvigan</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-rose-950/50 border border-rose-400/25">
+              <div class="text-sm font-bold text-rose-300">Animal-Only</div>
+              <div class="text-[11px] text-rose-200/80 uppercase tracking-wider">Anigan</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-indigo-950/50 border border-indigo-400/25">
+              <div class="text-sm font-bold text-indigo-300">Both / Whole-Tissue</div>
+              <div class="text-[11px] text-indigo-200/80 uppercase tracking-wider">Onigan</div>
+            </div>
+          </div>
+
+          <!-- Matrix Rows rendered by JS -->
+          <div id="matrix-grid" class="space-y-3"></div>
+        </div>
+      </div>
+
+      <!-- Animated Cell Detail Panel -->
+      <div id="matrix-detail-panel" class="mt-6 glass rounded-3xl p-6 sm:p-8 shadow-2xl border border-white/20 animate-reveal">
+        <!-- Populated dynamically when a cell is clicked -->
+      </div>
+    </section>
+
+    <!-- SECTION 2: INTERACTIVE DIET BUILDER -->
+    <section id="builder" class="scroll-mt-8">
+      <div class="mb-6">
+        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Build Your Custom <span class="text-prism">-gan</span> Diet</h2>
+        <p class="text-slate-300 text-sm sm:text-base mt-1">
+          Combine your primary habitat, biological source tier, and modular add-on tags to generate a personalized label and food list.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Controls Column -->
+        <div class="lg:col-span-7 space-y-6 glass rounded-3xl p-5 sm:p-7 shadow-2xl">
+          <!-- Step 1: Habitat -->
+          <div>
+            <div class="flex items-center gap-2 mb-3">
+              <span class="w-6 h-6 rounded-full bg-emerald-500 text-slate-950 font-black text-xs flex items-center justify-center">1</span>
+              <h3 class="font-bold text-lg">Select Primary Habitat</h3>
+            </div>
+            <div id="builder-habitats" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+          </div>
+
+          <!-- Step 2: Source Type -->
+          <div>
+            <div class="flex items-center gap-2 mb-3">
+              <span class="w-6 h-6 rounded-full bg-cyan-400 text-slate-950 font-black text-xs flex items-center justify-center">2</span>
+              <h3 class="font-bold text-lg">Select Biological Source</h3>
+            </div>
+            <div id="builder-sources" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+          </div>
+
+          <!-- Step 3: Modular Add-Ons -->
+          <div id="modifiers" class="scroll-mt-10 pt-2">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-purple-400 text-slate-950 font-black text-xs flex items-center justify-center">3</span>
+                <h3 class="font-bold text-lg">Toggle Add-On Modifiers</h3>
+              </div>
+              <button onclick="clearModifiers()" class="text-xs font-semibold text-slate-300 hover:text-white underline underline-offset-4">
+                Clear tags
+              </button>
+            </div>
+            <div id="builder-modifiers" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          </div>
+        </div>
+
+        <!-- Live Output Card Column -->
+        <div class="lg:col-span-5 lg:sticky lg:top-6">
+          <div id="builder-output" class="glass rounded-3xl p-6 sm:p-7 shadow-2xl border border-white/20 relative overflow-hidden">
+            <div class="pointer-events-none absolute -top-20 -right-20 w-52 h-52 rounded-full bg-cyan-500/20 blur-3xl"></div>
+            <div class="relative z-10">
+              <div class="text-xs uppercase tracking-widest text-slate-300 font-semibold mb-1">Your Custom Classification</div>
+              <h3 id="output-title" class="text-2xl sm:text-3xl font-black text-prism leading-snug mb-3">Sea-Vegan</h3>
+
+              <!-- Badge pills -->
+              <div id="output-badges" class="flex flex-wrap gap-2 mb-4"></div>
+
+              <!-- Ecological/Ethical Summary -->
+              <div class="p-4 rounded-2xl bg-slate-950/50 border border-white/10 mb-5">
+                <div class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-1">Ecological & Ethical Profile</div>
+                <p id="output-summary" class="text-sm text-slate-200 leading-relaxed"></p>
+              </div>
+
+              <!-- Curated Matching Foods -->
+              <div class="mb-5">
+                <div class="text-xs font-bold uppercase tracking-wider text-cyan-300 mb-2.5">Matching Foods to Explore</div>
+                <div id="output-foods" class="flex flex-wrap gap-2"></div>
+              </div>
+
+              <!-- Action Button -->
+              <button onclick="copyDietLabel()" class="w-full py-3 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 via-cyan-500 to-purple-500 hover:brightness-110 active:scale-[0.98] text-slate-950 font-extrabold text-sm shadow-lg transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                </svg>
+                Copy Diet Label
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: INTERACTIVE QUIZ -->
+    <section id="quiz" class="scroll-mt-8">
+      <div class="mb-6">
+        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Find Your <span class="text-prism">-gan</span> Profile Quiz</h2>
+        <p class="text-slate-300 text-sm sm:text-base mt-1">
+          Answer 6 quick questions about environments, favorite foods, and ethics to reveal your core category and ideal add-on modifiers.
+        </p>
+      </div>
+
+      <div class="glass rounded-3xl p-6 sm:p-8 shadow-2xl max-w-4xl mx-auto">
+        <!-- Progress Bar -->
+        <div id="quiz-progress-wrap" class="mb-6">
+          <div class="flex justify-between text-xs font-semibold text-slate-300 mb-2">
+            <span id="quiz-step-label">Question 1 of 6</span>
+            <span id="quiz-percent-label">17%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden">
+            <div id="quiz-progress-bar" class="h-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-purple-400 rounded-full transition-all duration-300" style="width: 17%;"></div>
+          </div>
+        </div>
+
+        <!-- Quiz Active Question Container -->
+        <div id="quiz-question-container" class="animate-reveal"></div>
+
+        <!-- Quiz Result Container -->
+        <div id="quiz-result-container" class="hidden animate-reveal"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER & METHODOLOGY EXPANSION -->
+  <footer class="border-t border-white/10 bg-slate-950/60 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 text-center">
+      <h3 class="text-xl sm:text-2xl font-bold mb-2">Ready to Expand This Framework Into a Paper?</h3>
+      <p class="text-slate-300 text-sm sm:text-base max-w-2xl mx-auto mb-6">
+        Explore the formal taxonomy rules, habitat boundaries, why <strong class="text-amber-300">Harvigan</strong> officially replaced <em>Bygan</em>, and the modular tagging syntax in a printable working-paper format.
+      </p>
+      <button onclick="openMethodologyModal()" class="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-emerald-400 to-cyan-400 hover:brightness-110 active:scale-[0.98] text-slate-950 font-extrabold text-sm sm:text-base shadow-xl transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+        </svg>
+        Read Full Methodology &amp; Whitepaper Draft (PDF / Expandable View)
+      </button>
+      <p class="text-xs text-slate-400 mt-8">
+        The <span class="font-semibold text-slate-300">-gan</span> Ecological Dietary Matrix • Open Taxonomy Concept • 2026 Edition
+      </p>
+    </div>
+  </footer>
+
+  <!-- METHODOLOGY / WHITEPAPER MODAL -->
+  <div id="methodology-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="glass rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-white/20 animate-reveal">
+      <div id="methodology-printable" class="p-6 sm:p-10 text-slate-100">
+        <!-- Modal Controls -->
+        <div class="no-print flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-white/15">
+          <div class="text-xs font-bold uppercase tracking-widest text-amber-300">Working Paper Draft • Printable PDF View</div>
+          <div class="flex items-center gap-2.5">
+            <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm transition">
+              Export / Print PDF
+            </button>
+            <button onclick="closeMethodologyModal()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs sm:text-sm transition">
+              Close
+            </button>
+          </div>
+        </div>
+
+        <!-- Paper Content -->
+        <article class="space-y-6 leading-relaxed text-sm sm:text-base">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-black mb-1">The <span class="text-amber-300">-gan</span> Ecological Dietary Matrix: Methodology &amp; Formal Taxonomy</h2>
+            <p class="text-slate-300 text-xs sm:text-sm italic">Version 1.2 (2026) — Habitat × Biological Source Framework with Modular Add-On Syntax</p>
+          </div>
+
+          <section class="space-y-2">
+            <h3 class="text-lg font-bold text-emerald-300">1. Rationale &amp; Problem Statement</h3>
+            <p>
+              Conventional dietary labels (<em>vegan, vegetarian, pescetarian, omnivore, flexitarian</em>) conflate three unrelated dimensions: ethical stance, biological kingdom, and habitat of origin. As a result, menus, grocery labels, and sustainability studies struggle to distinguish high-efficiency aquatic plant diets from land-intensive animal agriculture, or non-lethal dairy/egg harvesting from whole-tissue slaughter. The <strong>-gan</strong> matrix resolves this by decoupling <em>where</em> calories originate (<strong>Habitat</strong>) from <em>what</em> biological input is used (<strong>Source Tier</strong>).
+            </p>
+          </section>
+
+          <section class="space-y-2">
+            <h3 class="text-lg font-bold text-cyan-300">2. Habitat Boundaries (Row Axis)</h3>
+            <ul class="list-disc pl-5 space-y-1.5">
+              <li><strong>Terrestrial (Land &amp; Air):</strong> Soil-based crops, land livestock, and avian species. Avian organisms are consolidated under Terrestrial because nesting, feeding, and trophic energy chains anchor to land ecosystems.</li>
+              <li><strong>Aquatic (Ocean &amp; Freshwater):</strong> Marine macroalgae, microalgae, freshwater rivers/lakes (e.g., invasive Illinois River Copi), wild-caught fish, and shellfish.</li>
+              <li><strong>Fungi / Microbial (Decomposers):</strong> Mushrooms, truffles, nutritional yeasts, tempeh cultures, and beneficial fermentation flora. Distinct from both plants and animals because they do not photosynthesize.</li>
+              <li><strong>All Habitats Combined:</strong> Umbrella row representing cross-habitat diets spanning Terrestrial, Aquatic, and Fungi/Microbial ecosystems.</li>
+            </ul>
+          </section>
+
+          <section class="space-y-2">
+            <h3 class="text-lg font-bold text-amber-300">3. Why "Harvigan" Officially Replaced "Bygan"</h3>
+            <p>
+              Earlier drafts used the provisional label <em>Bygan</em> ("byproduct-gan") to denote diets composed primarily of plants alongside non-lethal animal outputs such as milk, eggs, and raw honey. While accurate, "byproduct" carries negative industrial connotations (implying scraps or waste). <strong>Harvigan</strong> ("harvest-gan") replaces it officially, signaling renewable, non-lethal harvesting without slaughter—aligning more closely with ethical consumer terminology and culinary labeling.
+            </p>
+          </section>
+
+          <section class="space-y-2">
+            <h3 class="text-lg font-bold text-purple-300">4. Why Fungi / Microbial Has No "Anigan" Cell</h3>
+            <p>
+              Because fungi and microbes belong to separate biological kingdoms from Animalia, a purely "animal-only fungus" does not biologically exist. Leaving the <em>Fungi / Microbial × Anigan</em> cell marked <strong>N/A</strong> preserves strict biological accuracy rather than forcing artificial symmetry into the matrix.
+            </p>
+          </section>
+
+          <section class="space-y-2">
+            <h3 class="text-lg font-bold text-pink-300">5. Modular Add-On Tagging Syntax</h3>
+            <p>
+              Instead of expanding the core 3×4 grid with dozens of edge-case columns, real-world production methods and dietary ethics attach as optional modifiers using a clean additive syntax:
+            </p>
+            <div class="p-3 rounded-xl bg-slate-900/70 border border-white/15 font-mono text-xs sm:text-sm text-cyan-200">
+              [Core Matrix Label] + [Modifier 1] + [Modifier 2]<br />
+              Example: Sea-Vegan + Synthigan + Locagan
+            </div>
+            <p>
+              This allows emerging technologies (such as <strong>Synthigan</strong> for cell-cultured meat and precision fermentation) and practical habits (such as <strong>Flexigan</strong> for plant-first defaults with occasional meat) to scale indefinitely without cluttering the base matrix.
+            </p>
+          </section>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT LOGIC -->
+  <script>
+    // =========================================================================
+    // 1. CORE MATRIX DATA (3 Habitats + All Combined x 4 Source Types)
+    // =========================================================================
+    const habitats = [
+      {
+        id: 'land',
+        name: 'Terrestrial',
+        sub: 'Land & Air',
+        badgeBg: 'from-emerald-600/80 to-green-800/80',
+        border: 'border-emerald-400/35',
+        glow: 'cell-glow-land',
+        accent: 'text-emerald-300',
+      },
+      {
+        id: 'sea',
+        name: 'Aquatic',
+        sub: 'Ocean & Freshwater',
+        badgeBg: 'from-cyan-600/80 to-teal-800/80',
+        border: 'border-cyan-400/35',
+        glow: 'cell-glow-sea',
+        accent: 'text-cyan-300',
+      },
+      {
+        id: 'myco',
+        name: 'Fungi / Microbial',
+        sub: 'Decomposers',
+        badgeBg: 'from-purple-600/80 to-amber-700/75',
+        border: 'border-purple-400/35',
+        glow: 'cell-glow-myco',
+        accent: 'text-purple-300',
+      },
+      {
+        id: 'all',
+        name: 'All Combined',
+        sub: 'Multi-Habitat',
+        badgeBg: 'from-emerald-500/70 via-cyan-500/70 to-amber-500/70',
+        border: 'border-white/30',
+        glow: 'cell-glow-all',
+        accent: 'text-amber-300',
+      },
+    ];
+
+    const sources = [
+      { id: 'vegan', name: 'Vegan', desc: 'Plant-Only' },
+      { id: 'harvigan', name: 'Harvigan', desc: 'Non-Lethal Harvest' },
+      { id: 'anigan', name: 'Anigan', desc: 'Animal-Only' },
+      { id: 'onigan', name: 'Onigan', desc: 'Both / Whole-Tissue' },
+    ];
+
+    const matrixCells = {
+      // TERRESTRIAL
+      'land-vegan': {
+        label: 'Land-Vegan',
+        habitat: 'land',
+        source: 'vegan',
+        difficulty: 'Easy–Moderate',
+        definition: 'Strictly plant-based foods grown on land—zero animal tissue, zero animal byproducts, and no aquatic ingredients.',
+        rationale: 'Eliminates the steep land, feed-crop, and emissions multiplier of industrial livestock while keeping everyday cooking accessible and fiber-rich.',
+        foods: ['Oats', 'Lentils', 'Chickpeas', 'Tomatoes', 'Avocados', 'Sweet potatoes', 'Quinoa', 'Almonds', 'Olive oil', 'Cinnamon', 'Black beans', 'Spinach'],
+      },
+      'land-harvigan': {
+        label: 'Land-Harvigan',
+        habitat: 'land',
+        source: 'harvigan',
+        difficulty: 'Easy',
+        definition: 'Terrestrial plants paired with non-lethal, harvested animal outputs (dairy, eggs, honey) with zero slaughter.',
+        rationale: 'Officially replaces "Bygan". Balances vegetarian accessibility with protein density while avoiding meat-processing harm.',
+        foods: ['Oats', 'Lentils', 'Tomatoes', 'Avocados', 'Cinnamon', 'Pasture-raised milk', 'Grass-fed butter', 'Aged cheese', 'Free-range eggs', 'Raw honey', 'Greek yogurt', 'Walnuts'],
+      },
+      'land-anigan': {
+        label: 'Land-Anigan',
+        habitat: 'land',
+        source: 'anigan',
+        difficulty: 'Hard',
+        definition: 'Strictly terrestrial animal foods—beef, poultry, game, eggs, and dairy—with zero plant traces.',
+        rationale: 'Carries the highest arable-land and emissions footprint per calorie unless carefully managed with regenerative grazing.',
+        foods: ['Grass-fed beef', 'Pasture-raised chicken', 'Turkey breast', 'Venison', 'Bison', 'Duck', 'Eggs', 'Raw butter', 'Aged cheddar', 'Bone broth'],
+      },
+      'land-onigan': {
+        label: 'Landgan',
+        habitat: 'land',
+        source: 'onigan',
+        difficulty: 'Very Easy',
+        definition: 'Combines terrestrial plants, non-lethal harvests, and land/avian meats within one habitat.',
+        rationale: 'Represents the default Western plate—flexible and nutrient-dense, though prone to meat overconsumption if not balanced.',
+        foods: ['Chicken breast', 'Grass-fed steak', 'Bread & whole grains', 'Tomatoes', 'Avocados', 'Potatoes', 'Cinnamon', 'Milk & cheese', 'Eggs', 'Roasted carrots'],
+      },
+
+      // AQUATIC
+      'sea-vegan': {
+        label: 'Sea-Vegan',
+        habitat: 'sea',
+        source: 'vegan',
+        difficulty: 'Moderate–High (solo)',
+        definition: 'Strictly aquatic plants and microalgae harvested from ocean or freshwater biomes without animal products.',
+        rationale: 'Requires zero arable land, zero freshwater irrigation, and zero fertilizer while absorbing carbon and supplying omega-3s via algae oil.',
+        foods: ['Kelp', 'Wakame', 'Nori', 'Dulse', 'Spirulina', 'Sea lettuce', 'Irish moss', 'Algae oil', 'Samphire (sea beans)', 'Chlorella', 'Kombu', 'Arame'],
+      },
+      'sea-harvigan': {
+        label: 'Sea-Harvigan',
+        habitat: 'sea',
+        source: 'harvigan',
+        difficulty: 'Rare / Specialized',
+        definition: 'Aquatic plants combined with non-lethal marine harvests (such as sustainably farmed pearl-oyster minerals or caviar-free extracts).',
+        rationale: 'A niche exploratory tier prioritizing low-impact aquatic stewardship without lethal harvesting.',
+        foods: ['Kelp noodles', 'Wakame', 'Nori sheets', 'Spirulina', 'Algae oil', 'Sea moss gel', 'Sea salt minerals', 'Kombu broth', 'Sustainably stripped fish-oil alternatives', 'Dulse flakes'],
+      },
+      'sea-anigan': {
+        label: 'Sea-Anigan',
+        habitat: 'sea',
+        source: 'anigan',
+        difficulty: 'Hard',
+        definition: 'Strictly aquatic animal protein—fish, crustaceans, and shellfish—with zero plant or algae foods.',
+        rationale: 'Lower methane footprint than cattle, though long-term sustainability depends on wild stock management and avoiding overfishing.',
+        foods: ['Wild salmon', 'North Atlantic cod', 'Copi (Asian carp)', 'Sardines', 'Mackerel', 'Trout', 'Oysters', 'Mussels', 'Wild shrimp', 'Scallops'],
+      },
+      'sea-onigan': {
+        label: 'Seagan',
+        habitat: 'sea',
+        source: 'onigan',
+        difficulty: 'Moderate',
+        definition: 'Aquatic plants and algae paired with wild-caught or sustainably farmed fish and shellfish.',
+        rationale: 'Can actively help restore ecosystems—such as harvesting invasive Illinois River Copi alongside carbon-absorbing kelp.',
+        foods: ['Copi (Asian carp)', 'Wild salmon', 'Cod', 'Mackerel', 'Sardines', 'Nori', 'Kelp', 'Algae oil', 'Sea beans', 'Wakame salad', 'Mussels'],
+      },
+
+      // FUNGI / MICROBIAL
+      'myco-vegan': {
+        label: 'Myco-Vegan',
+        habitat: 'myco',
+        source: 'vegan',
+        difficulty: 'Moderate',
+        definition: 'Edible fungi, yeasts, and plant-fermented microbial cultures—zero animal inputs.',
+        rationale: 'Decomposers turn agricultural byproducts into rich umami protein with minimal land, water, and energy.',
+        foods: ['Shiitake mushrooms', 'Oyster mushrooms', "Lion's mane", 'Tempeh', 'Nutritional yeast', 'Miso paste', 'Sourdough starter', 'Kimchi', 'Black truffles', 'Kombucha', 'Maitake', 'Sauerkraut'],
+      },
+      'myco-harvigan': {
+        label: 'Myco-Harvigan',
+        habitat: 'myco',
+        source: 'harvigan',
+        difficulty: 'Moderate',
+        definition: 'Fungi and microbial cultures paired with non-lethal animal-derived substrates (like fermented dairy kefir or cultured cheese rinds).',
+        rationale: 'Harnesses living probiotic biodiversity while avoiding animal slaughter.',
+        foods: ['Shiitake', 'Tempeh', 'Kefir', 'Cultured yogurt', 'Aged cheese rinds', 'Blue cheese cultures', 'Miso', 'Nutritional yeast', 'Sourdough', 'Honey mead ferments'],
+      },
+      'myco-anigan': {
+        label: 'N/A',
+        disabled: true,
+        definition: 'Biologically N/A — Fungi and microbes belong to separate kingdoms from Animalia, so there is no animal-only fungal category.',
+        rationale: 'Leaving this cell blank maintains scientific honesty across the matrix.',
+        foods: [],
+      },
+      'myco-onigan': {
+        label: 'Myconigan',
+        habitat: 'myco',
+        source: 'onigan',
+        difficulty: 'Moderate',
+        definition: 'Fungi and fermented microbial foods combined with whole-tissue animal substrates (e.g., mushroom-infused broths, koji-cured meats).',
+        rationale: 'A culinary frontier where fungal umami reduces the total volume of animal protein needed in a dish.',
+        foods: ['Bone broth with shiitake', 'Koji-cured chicken', 'Mushroom-beef blend burgers', 'Fish sauce (fermented)', 'Oyster sauce', 'Truffle butter', 'Miso-glazed salmon', 'Fermented pork sausage'],
+      },
+
+      // ALL COMBINED
+      'all-vegan': {
+        label: 'Vegan',
+        habitat: 'all',
+        source: 'vegan',
+        difficulty: 'Easy–Moderate',
+        definition: 'Combines Terrestrial plants, Aquatic seaweeds/algae, and Fungi/Microbial cultures with zero animal inputs.',
+        rationale: 'The broadest plant-and-fungi blueprint: maximizes nutrient variety (B12 via fortified yeast, omega-3 via algae oil) with the lowest planetary footprint.',
+        foods: ['Lentils', 'Quinoa', 'Avocados', 'Kelp', 'Nori', 'Algae oil', 'Shiitake', 'Tempeh', 'Nutritional yeast', 'Kimchi', 'Spirulina', 'Blueberries'],
+      },
+      'all-harvigan': {
+        label: 'Harvigan',
+        habitat: 'all',
+        source: 'harvigan',
+        difficulty: 'Easy',
+        definition: 'All plant, sea-plant, and fungal habitats plus non-lethal animal harvests (dairy, eggs, raw honey)—zero slaughter.',
+        rationale: 'One of the most practical sustainable everyday templates, merging global plant diversity with minimal-harm animal harvests.',
+        foods: ['Oats', 'Lentils', 'Nori', 'Kelp', 'Miso', "Lion's mane", 'Pasture-raised milk', 'Free-range eggs', 'Aged cheese', 'Raw honey', 'Kefir', 'Algae oil'],
+      },
+      'all-anigan': {
+        label: 'Anigan',
+        habitat: 'all',
+        source: 'anigan',
+        difficulty: 'Hard',
+        definition: 'Strictly animal-derived foods from both land and aquatic habitats—zero plants, algae, or fungi.',
+        rationale: 'Eliminates dietary fiber and phytonutrients; requires careful nose-to-tail sourcing to avoid extreme environmental load.',
+        foods: ['Grass-fed beef', 'Wild salmon', 'Copi', 'Sardines', 'Pasture-raised poultry', 'Eggs', 'Grass-fed butter', 'Aged cheese', 'Oysters', 'Bone broth'],
+      },
+      'all-onigan': {
+        label: 'Onigan',
+        habitat: 'all',
+        source: 'onigan',
+        difficulty: 'Very Easy',
+        definition: 'The complete omnivorous umbrella: all habitats (Terrestrial, Aquatic, Fungi/Microbial) and all biological sources.',
+        rationale: 'Offers maximum culinary freedom. Best practiced intentionally by making plants and seaweeds the default and meats occasional.',
+        foods: ['Salmon', 'Copi', 'Pasture-raised chicken', 'Lentils', 'Kelp', 'Shiitake', 'Tempeh', 'Avocados', 'Eggs', 'Aged cheese', 'Raw honey', 'Algae oil'],
+      },
+    };
+
+    // =========================================================================
+    // 2. MODULAR ADD-ON MODIFIERS (11 Tags)
+    // =========================================================================
+    const modifiersList = [
+      {
+        id: 'synthigan',
+        name: 'Synthigan',
+        badge: 'bg-cyan-500/25 text-cyan-200 border-cyan-400/40',
+        desc: 'Cultured/lab-grown meat & precision fermentation (e.g., lab salmon, lab chicken nuggets).',
+        foods: ['Lab-grown salmon', 'Cultured chicken nuggets', 'Precision-fermented whey', 'Animal-free cream cheese'],
+      },
+      {
+        id: 'wildgan',
+        name: 'Wildgan',
+        badge: 'bg-emerald-500/25 text-emerald-200 border-emerald-400/40',
+        desc: 'Wild-caught, foraged, or hunted only—zero feedlots or factory farms.',
+        foods: ['Wild-caught salmon', 'Invasive river Copi', 'Foraged chanterelles', 'Wild blackberries', 'Venison'],
+      },
+      {
+        id: 'flexigan',
+        name: 'Flexigan',
+        badge: 'bg-amber-500/25 text-amber-200 border-amber-400/40',
+        desc: 'Plant-first default; occasional meat on request, cravings, or holidays.',
+        foods: ['Lentil-mushroom tacos', 'Holiday turkey roast', 'Roasted chickpea bowls', 'Occasional grass-fed burger'],
+      },
+      {
+        id: 'rawgan',
+        name: 'Rawgan',
+        badge: 'bg-lime-500/25 text-lime-200 border-lime-400/40',
+        desc: 'Uncooked, unheated whole foods preserving live enzymes and textures.',
+        foods: ['Raw cacao', 'Sprouted almonds', 'Fresh nori wraps', 'Raw honey', 'Cucumber carpaccio'],
+      },
+      {
+        id: 'fruitgan',
+        name: 'Fruitgan',
+        badge: 'bg-orange-500/25 text-orange-200 border-orange-400/40',
+        desc: 'Harvested without killing the parent plant—fruits, nuts, and seeds.',
+        foods: ['Apples', 'Figs', 'Avocados', 'Walnuts', 'Pumpkin seeds', 'Berries'],
+      },
+      {
+        id: 'entogan',
+        name: 'Entogan',
+        badge: 'bg-yellow-500/25 text-yellow-200 border-yellow-400/40',
+        desc: 'Insect-based protein with ultra-low water and land footprint.',
+        foods: ['Roasted cricket flour', 'Mealworm protein bars', 'Seasoned toasted crickets'],
+      },
+      {
+        id: 'freegan',
+        name: 'Freegan',
+        badge: 'bg-teal-500/25 text-teal-200 border-teal-400/40',
+        desc: 'Rescued, salvaged, or imperfect food kept out of landfills.',
+        foods: ['Ugly produce boxes', 'Day-old sourdough', 'Surplus market herbs'],
+      },
+      {
+        id: 'locagan',
+        name: 'Locagan',
+        badge: 'bg-green-500/25 text-green-200 border-green-400/40',
+        desc: 'Strictly regional watershed & local-farm foods (e.g., Great Lakes / Midwest).',
+        foods: ['Illinois River Copi', 'Michigan tart cherries', 'Midwest oats', 'Local farmers-market honey'],
+      },
+      {
+        id: 'seasonigan',
+        name: 'Seasonigan',
+        badge: 'bg-indigo-500/25 text-indigo-200 border-indigo-400/40',
+        desc: 'Strictly seasonal harvests aligned with local climate cycles.',
+        foods: ['Autumn squash', 'Winter citrus & root veg', 'Spring asparagus', 'Summer heirloom tomatoes'],
+      },
+      {
+        id: 'zerowastegan',
+        name: 'ZeroWastegan',
+        badge: 'bg-fuchsia-500/25 text-fuchsia-200 border-fuchsia-400/40',
+        desc: 'Whole-ingredient, peel-to-stem cooking with zero single-use packaging.',
+        foods: ['Scrap veggie stock', 'Roasted squash seeds', 'Bulk dry lentils', 'Carrot-top pesto'],
+      },
+      {
+        id: 'fermentgan',
+        name: 'Fermentgan',
+        badge: 'bg-purple-500/25 text-purple-200 border-purple-400/40',
+        desc: 'Emphasizing fermented, probiotic, living-culture gut-health foods.',
+        foods: ['Kimchi', 'Miso paste', 'Kombucha', 'Kefir', 'Sourdough', 'Sauerkraut'],
+      },
+    ];
+
+    // =========================================================================
+    // 3. STATE & RENDER FUNCTIONS
+    // =========================================================================
+    let selectedMatrixKey = 'sea-vegan';
+    let builderState = {
+      habitat: 'sea',
+      source: 'vegan',
+      modifiers: new Set(['synthigan', 'locagan']),
+    };
+
+    function renderMatrix() {
+      const grid = document.getElementById('matrix-grid');
+      grid.innerHTML = '';
+
+      habitats.forEach(hab => {
+        const row = document.createElement('div');
+        row.className = 'grid grid-cols-5 gap-3';
+
+        // Row Header
+        const header = document.createElement('div');
+        header.className = `p-3.5 rounded-2xl bg-gradient-to-br ${hab.badgeBg} border ${hab.border} flex flex-col justify-center`;
+        header.innerHTML = `
+          <div class="font-extrabold text-sm sm:text-base text-white leading-tight">${hab.name}</div>
+          <div class="text-[11px] text-white/80 mt-0.5">${hab.sub}</div>
+        `;
+        row.appendChild(header);
+
+        // 4 Source Cells
+        sources.forEach(src => {
+          const key = `${hab.id}-${src.id}`;
+          const cellData = matrixCells[key];
+          const btn = document.createElement('button');
+
+          if (cellData.disabled) {
+            btn.className = 'disabled-cell p-3.5 rounded-2xl bg-slate-900/40 border border-dashed border-white/15 text-slate-400 flex flex-col items-center justify-center cursor-pointer';
+            btn.innerHTML = `
+              <span class="font-bold text-sm text-slate-400">N/A</span>
+              <span class="text-[10px] text-center leading-tight mt-0.5">No animal-only fungi</span>
+            `;
+            btn.onclick = () => selectMatrixCell(key);
+          } else {
+            const isSelected = selectedMatrixKey === key;
+            btn.className = `matrix-cell ${hab.glow} p-3.5 rounded-2xl text-left flex flex-col justify-between border ${
+              isSelected
+                ? 'bg-white/15 border-white/70 ring-2 ring-white/40'
+                : 'bg-slate-900/55 border-white/12 hover:bg-white/10'
+            }`;
+            btn.innerHTML = `
+              <div class="font-extrabold text-sm sm:text-[15px] text-white leading-snug">${cellData.label}</div>
+              <div class="text-[11px] ${hab.accent} font-medium mt-2">${cellData.foods.length} examples →</div>
+            `;
+            btn.onclick = () => selectMatrixCell(key);
+          }
+
+          row.appendChild(btn);
+        });
+
+        grid.appendChild(row);
+      });
+
+      renderMatrixDetail();
+    }
+
+    function selectMatrixCell(key) {
+      selectedMatrixKey = key;
+      renderMatrix();
+    }
+
+    function renderMatrixDetail() {
+      const panel = document.getElementById('matrix-detail-panel');
+      const data = matrixCells[selectedMatrixKey];
+      panel.classList.remove('animate-reveal');
+      void panel.offsetWidth; // trigger reflow for animation
+      panel.classList.add('animate-reveal');
+
+      if (data.disabled) {
+        panel.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+            <h3 class="text-2xl font-black text-slate-300">Fungi / Microbial × Anigan — <span class="text-purple-300">N/A</span></h3>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-white/10 text-slate-300 border border-white/15 w-fit">Biological Boundary</span>
+          </div>
+          <p class="text-slate-200 leading-relaxed mb-2">${data.definition}</p>
+          <p class="text-sm text-slate-400 italic">${data.rationale}</p>
+        `;
+        return;
+      }
+
+      const habObj = habitats.find(h => h.id === data.habitat);
+      const foodsHtml = data.foods
+        .map(f => `<span class="px-3 py-1.5 rounded-xl bg-white/8 border border-white/15 text-xs sm:text-sm text-slate-100">${f}</span>`)
+        .join('');
+
+      panel.innerHTML = `
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4 pb-4 border-b border-white/10">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-widest ${habObj.accent} mb-1">${habObj.name} Habitat</div>
+            <h3 class="text-2xl sm:text-3xl font-black text-white">${data.label}</h3>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <span class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-white/10 border border-white/20 text-amber-200">
+              Difficulty: ${data.difficulty}
+            </span>
+            <button onclick="sendToBuilder('${data.habitat}', '${data.source}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-cyan-500/25 hover:bg-cyan-500/40 border border-cyan-400/40 text-cyan-100 transition">
+              Load in Diet Builder ↓
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Definition</div>
+            <p class="text-sm sm:text-base text-slate-100 leading-relaxed">${data.definition}</p>
+          </div>
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-1">Environmental &amp; Ethical Rationale</div>
+            <p class="text-sm sm:text-base text-slate-200 leading-relaxed">${data.rationale}</p>
+          </div>
+        </div>
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-cyan-300 mb-2.5">Food Examples (${data.foods.length})</div>
+          <div class="flex flex-wrap gap-2">${foodsHtml}</div>
+        </div>
+      `;
+    }
+
+    function sendToBuilder(habitat, source) {
+      builderState.habitat = habitat;
+      builderState.source = source;
+      renderBuilder();
+      document.getElementById('builder').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // 4. DIET BUILDER LOGIC
+    // =========================================================================
+    function renderBuilder() {
+      // Step 1: Habitats
+      const habContainer = document.getElementById('builder-habitats');
+      habContainer.innerHTML = habitats.map(h => {
+        const active = builderState.habitat === h.id;
+        return `
+          <button onclick="setBuilderHabitat('${h.id}')" class="p-3 rounded-2xl text-left border transition ${
+            active
+              ? `bg-gradient-to-br ${h.badgeBg} border-white/70 shadow-lg`
+              : 'bg-slate-900/50 border-white/12 hover:bg-white/10'
+          }">
+            <div class="font-bold text-sm text-white">${h.name}</div>
+            <div class="text-[11px] text-white/75">${h.sub}</div>
+          </button>
+        `;
+      }).join('');
+
+      // Step 2: Sources
+      const srcContainer = document.getElementById('builder-sources');
+      srcContainer.innerHTML = sources.map(s => {
+        const disabled = builderState.habitat === 'myco' && s.id === 'anigan';
+        const active = builderState.source === s.id && !disabled;
+        return `
+          <button ${disabled ? 'disabled' : ''} onclick="setBuilderSource('${s.id}')" class="p-3 rounded-2xl text-left border transition ${
+            disabled
+              ? 'bg-slate-900/30 border-dashed border-white/10 opacity-40 cursor-not-allowed'
+              : active
+                ? 'bg-gradient-to-br from-cyan-500/40 to-purple-500/40 border-white/70 shadow-lg'
+                : 'bg-slate-900/50 border-white/12 hover:bg-white/10'
+          }">
+            <div class="font-bold text-sm text-white">${s.name}</div>
+            <div class="text-[11px] text-white/75">${disabled ? 'N/A for Fungi' : s.desc}</div>
+          </button>
+        `;
+      }).join('');
+
+      // Step 3: Modifiers
+      const modContainer = document.getElementById('builder-modifiers');
+      modContainer.innerHTML = modifiersList.map(m => {
+        const active = builderState.modifiers.has(m.id);
+        return `
+          <button onclick="toggleModifier('${m.id}')" class="p-3 rounded-2xl text-left border transition flex items-start gap-2.5 ${
+            active
+              ? 'bg-white/15 border-cyan-300/70 shadow-md'
+              : 'bg-slate-900/45 border-white/10 hover:bg-white/10'
+          }">
+            <span class="mt-0.5 w-4 h-4 rounded flex-shrink-0 flex items-center justify-center border ${
+              active ? 'bg-cyan-400 border-cyan-300 text-slate-950 font-black text-[11px]' : 'border-white/30'
+            }">${active ? '✓' : ''}</span>
+            <div>
+              <div class="font-bold text-sm text-white">${m.name}</div>
+              <div class="text-[11px] text-slate-300 leading-snug mt-0.5">${m.desc}</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      updateBuilderOutput();
+    }
+
+    function setBuilderHabitat(habId) {
+      builderState.habitat = habId;
+      if (habId === 'myco' && builderState.source === 'anigan') {
+        builderState.source = 'vegan';
+      }
+      renderBuilder();
+    }
+
+    function setBuilderSource(srcId) {
+      builderState.source = srcId;
+      renderBuilder();
+    }
+
+    function toggleModifier(modId) {
+      if (builderState.modifiers.has(modId)) {
+        builderState.modifiers.delete(modId);
+      } else {
+        builderState.modifiers.add(modId);
+      }
+      renderBuilder();
+    }
+
+    function clearModifiers() {
+      builderState.modifiers.clear();
+      renderBuilder();
+    }
+
+    function getComposedDietString() {
+      const base = matrixCells[`${builderState.habitat}-${builderState.source}`].label;
+      const modNames = Array.from(builderState.modifiers)
+        .map(id => modifiersList.find(m => m.id === id)?.name)
+        .filter(Boolean);
+      return modNames.length ? `${base} + ${modNames.join(' + ')}` : base;
+    }
+
+    function updateBuilderOutput() {
+      const baseData = matrixCells[`${builderState.habitat}-${builderState.source}`];
+      const fullTitle = getComposedDietString();
+
+      document.getElementById('output-title').textContent = fullTitle;
+
+      // Badges
+      const badges = [
+        `<span class="px-3 py-1 rounded-full text-xs font-bold bg-white/15 border border-white/25 text-white">${baseData.label}</span>`,
+      ];
+      builderState.modifiers.forEach(id => {
+        const m = modifiersList.find(x => x.id === id);
+        if (m) {
+          badges.push(`<span class="px-3 py-1 rounded-full text-xs font-bold border ${m.badge}">+${m.name}</span>`);
+        }
+      });
+      document.getElementById('output-badges').innerHTML = badges.join('');
+
+      // Summary
+      let summary = baseData.rationale;
+      if (builderState.modifiers.has('synthigan')) {
+        summary += ' Adding Synthigan unlocks ethical cultured/lab-grown options like lab salmon or chicken nuggets without animal slaughter.';
+      }
+      if (builderState.modifiers.has('flexigan')) {
+        summary += ' With Flexigan, plants anchor everyday meals while meat stays an occasional choice.';
+      }
+      if (builderState.modifiers.has('locagan')) {
+        summary += ' Locagan keeps your supply chain grounded in your regional watershed and nearby farms.';
+      }
+      document.getElementById('output-summary').textContent = summary;
+
+      // Foods
+      const foodSet = new Set(baseData.foods.slice(0, 7));
+      builderState.modifiers.forEach(id => {
+        const m = modifiersList.find(x => x.id === id);
+        if (m) {
+          m.foods.slice(0, 2).forEach(f => foodSet.add(f));
+        }
+      });
+      document.getElementById('output-foods').innerHTML = Array.from(foodSet)
+        .map(f => `<span class="px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-xs text-slate-100">${f}</span>`)
+        .join('');
+    }
+
+    function copyDietLabel() {
+      const label = getComposedDietString();
+      const temp = document.createElement('textarea');
+      temp.value = label;
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Copied: "${label}"`);
+      } catch (e) {
+        showToast('Could not copy automatically.');
+      }
+      document.body.removeChild(temp);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    // =========================================================================
+    // 5. INTERACTIVE 6-QUESTION QUIZ
+    // =========================================================================
+    const quizQuestions = [
+      {
+        q: 'Which food environment excites your palate most right now?',
+        options: [
+          { text: 'Terrestrial — fresh produce, grains, herbs, and land staples', hab: 'land' },
+          { text: 'Aquatic — seaweeds, algae oil, kelp, and river/ocean flavors', hab: 'sea' },
+          { text: 'Fungi / Microbial — mushrooms, miso, tempeh, and ferments', hab: 'myco' },
+          { text: 'All Combined — I want variety from every ecosystem', hab: 'all' },
+        ],
+      },
+      {
+        q: 'How do you feel about non-lethal animal harvests like dairy, eggs, and raw honey?',
+        options: [
+          { text: 'Prefer to skip them completely (strictly plant-only)', src: 'vegan' },
+          { text: 'Totally fine! Non-lethal harvests work well for me', src: 'harvigan' },
+          { text: 'I eat both harvested goods and whole-tissue meat/fish', src: 'onigan' },
+          { text: 'I avoid plants almost entirely', src: 'anigan' },
+        ],
+      },
+      {
+        q: 'If lab-grown salmon or cultured chicken nuggets tasted identical to the real thing—with zero slaughter—would you eat them?',
+        options: [
+          { text: 'Yes! I would gladly add them as a guilt-free option', mod: 'synthigan' },
+          { text: 'No thanks, I prefer strictly whole/natural foods', mod: null },
+        ],
+      },
+      {
+        q: 'Which everyday kitchen default sounds most like you?',
+        options: [
+          { text: 'Plants by default, occasional meat only on request or holidays', mod: 'flexigan' },
+          { text: 'Wild-caught, foraged, or hunted rather than factory-farmed', mod: 'wildgan' },
+          { text: 'Fermented, gut-friendly probiotic staples (kimchi, miso, kefir)', mod: 'fermentgan' },
+          { text: 'Strictly whole, seasonal, regional ingredients from near home', mod: 'locagan' },
+        ],
+      },
+      {
+        q: 'Pick the plate you would order most happily tonight:',
+        options: [
+          { text: 'Crispy kelp-nori bowl with roasted avocado, chickpeas & sesame', hab: 'sea', src: 'vegan' },
+          { text: 'Warm oats, raw honey, pasture-raised eggs & roasted tomatoes', hab: 'land', src: 'harvigan' },
+          { text: 'Shiitake & tempeh miso ramen with kimchi & nutritional yeast', hab: 'myco', src: 'vegan' },
+          { text: 'Wild Illinois River Copi sandwich with seasonal slaw', hab: 'sea', src: 'onigan' },
+        ],
+      },
+      {
+        q: 'Which bonus sustainability habit matters most to you?',
+        options: [
+          { text: 'Peel-to-stem cooking with zero packaging waste', mod: 'zerowastegan' },
+          { text: 'Eating strictly in sync with local seasonal harvests', mod: 'seasonigan' },
+          { text: 'Rescuing surplus or "ugly" produce to stop food waste', mod: 'freegan' },
+          { text: 'Uncooked, raw whole foods whenever possible', mod: 'rawgan' },
+        ],
+      },
+    ];
+
+    let quizState = {
+      step: 0,
+      habVotes: { land: 0, sea: 0, myco: 0, all: 0 },
+      srcVotes: { vegan: 0, harvigan: 0, anigan: 0, onigan: 0 },
+      mods: new Set(),
+    };
+
+    function renderQuiz() {
+      const total = quizQuestions.length;
+      const qContainer = document.getElementById('quiz-question-container');
+      const rContainer = document.getElementById('quiz-result-container');
+      const progressWrap = document.getElementById('quiz-progress-wrap');
+
+      if (quizState.step >= total) {
+        progressWrap.classList.add('hidden');
+        qContainer.classList.add('hidden');
+        rContainer.classList.remove('hidden');
+        renderQuizResult();
+        return;
+      }
+
+      progressWrap.classList.remove('hidden');
+      qContainer.classList.remove('hidden');
+      rContainer.classList.add('hidden');
+
+      const pct = Math.round(((quizState.step + 1) / total) * 100);
+      document.getElementById('quiz-step-label').textContent = `Question ${quizState.step + 1} of ${total}`;
+      document.getElementById('quiz-percent-label').textContent = `${pct}%`;
+      document.getElementById('quiz-progress-bar').style.width = `${pct}%`;
+
+      const current = quizQuestions[quizState.step];
+      qContainer.classList.remove('animate-reveal');
+      void qContainer.offsetWidth;
+      qContainer.classList.add('animate-reveal');
+
+      qContainer.innerHTML = `
+        <h3 class="text-xl sm:text-2xl font-bold text-white mb-5">${current.q}</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          ${current.options.map((opt, idx) => `
+            <button onclick="answerQuiz(${idx})" class="p-4 rounded-2xl text-left bg-slate-900/55 hover:bg-white/15 border border-white/15 hover:border-cyan-300/60 transition font-medium text-sm sm:text-base text-slate-100">
+              ${opt.text}
+            </button>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function answerQuiz(optIdx) {
+      const opt = quizQuestions[quizState.step].options[optIdx];
+      if (opt.hab) quizState.habVotes[opt.hab]++;
+      if (opt.src) quizState.srcVotes[opt.src]++;
+      if (opt.mod) quizState.mods.add(opt.mod);
+      quizState.step++;
+      renderQuiz();
+    }
+
+    function renderQuizResult() {
+      const topHab = Object.entries(quizState.habVotes).sort((a, b) => b[1] - a[1])[0][0];
+      let topSrc = Object.entries(quizState.srcVotes).sort((a, b) => b[1] - a[1])[0][0];
+      if (topHab === 'myco' && topSrc === 'anigan') topSrc = 'vegan';
+
+      const base = matrixCells[`${topHab}-${topSrc}`];
+      const modArr = Array.from(quizState.mods).map(id => modifiersList.find(m => m.id === id)).filter(Boolean);
+      const fullLabel = modArr.length ? `${base.label} + ${modArr.map(m => m.name).join(' + ')}` : base.label;
+
+      const foods = new Set(base.foods.slice(0, 8));
+      modArr.forEach(m => m.foods.slice(0, 2).forEach(f => foods.add(f)));
+
+      const rContainer = document.getElementById('quiz-result-container');
+      rContainer.innerHTML = `
+        <div class="text-center max-w-2xl mx-auto">
+          <div class="inline-block px-4 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-bold uppercase tracking-wider mb-3">
+            Your Matched Profile
+          </div>
+          <h3 class="text-3xl sm:text-4xl font-black text-prism mb-3">${fullLabel}</h3>
+          <p class="text-slate-200 text-sm sm:text-base leading-relaxed mb-5">
+            ${base.definition} ${base.rationale}
+          </p>
+          <div class="flex flex-wrap justify-center gap-2 mb-6">
+            ${modArr.map(m => `<span class="px-3 py-1 rounded-full text-xs font-bold border ${m.badge}">+${m.name}</span>`).join('')}
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-950/50 border border-white/10 text-left mb-6">
+            <div class="text-xs font-bold uppercase tracking-wider text-cyan-300 mb-2">Recommended Foods for Your Profile</div>
+            <div class="flex flex-wrap gap-2">
+              ${Array.from(foods).map(f => `<span class="px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-xs text-slate-100">${f}</span>`).join('')}
+            </div>
+          </div>
+          <div class="flex flex-wrap justify-center gap-3">
+            <button onclick="applyQuizToBuilder('${topHab}', '${topSrc}')" class="px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 font-extrabold text-sm hover:brightness-110 transition">
+              Open in Diet Builder
+            </button>
+            <button onclick="retakeQuiz()" class="px-6 py-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm transition">
+              Retake Quiz
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function applyQuizToBuilder(hab, src) {
+      builderState.habitat = hab;
+      builderState.source = src;
+      builderState.modifiers = new Set(quizState.mods);
+      renderBuilder();
+      document.getElementById('builder').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function retakeQuiz() {
+      quizState = {
+        step: 0,
+        habVotes: { land: 0, sea: 0, myco: 0, all: 0 },
+        srcVotes: { vegan: 0, harvigan: 0, anigan: 0, onigan: 0 },
+        mods: new Set(),
+      };
+      renderQuiz();
+    }
+
+    // =========================================================================
+    // 6. METHODOLOGY MODAL
+    // =========================================================================
+    function openMethodologyModal() {
+      const modal = document.getElementById('methodology-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeMethodologyModal() {
+      const modal = document.getElementById('methodology-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    // Close modal on backdrop click
+    document.getElementById('methodology-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'methodology-modal') {
+        closeMethodologyModal();
+      }
+    });
+
+    // =========================================================================
+    // INITIALIZE APP
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderMatrix();
+      renderBuilder();
+      renderQuiz();
+    });
+  </script>
+</body>
+</html>
